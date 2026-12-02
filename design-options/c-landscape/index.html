@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<!-- /standalone wrapper -->
+<title>Landscape</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..700;1,6..72,300..600&family=Barlow+Condensed:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: a survey sheet. A live loss landscape as the map, a legend that doubles as navigation, editorial columns with margin notes. */
+:root {
+  --ground: #f1f4ef;
+  --ground-2: #e4eae2;
+  --ink: #17211d;
+  --ink-soft: #55645c;
+  --contour: #a7744a;
+  --contour-faint: rgba(167, 116, 74, .38);
+  --water: #2c74b0;
+  --trail: #d22f3c;
+  --forest: #3f7a52;
+  --f-text: "Newsreader", "Iowan Old Style", Georgia, serif;
+  --f-label: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --ground: #0f1513; --ground-2: #17201c; --ink: #e3ebe5; --ink-soft: #93a49a; --contour: #c9935f; --contour-faint: rgba(201, 147, 95, .32);
+  --water: #6aaee6; --trail: #ff5a64; --forest: #6fbf86; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --ground: #0f1513; --ground-2: #17201c; --ink: #e3ebe5; --ink-soft: #93a49a; --contour: #c9935f; --contour-faint: rgba(201, 147, 95, .32);
+  --water: #6aaee6; --trail: #ff5a64; --forest: #6fbf86; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--ground); color: var(--ink); font: 18px/1.62 var(--f-text); font-optical-sizing: auto; }
+a { color: inherit; text-decoration-color: var(--trail); text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+a:hover { color: var(--trail); }
+:focus-visible { outline: 2px solid var(--trail); outline-offset: 3px; }
+.lbl { font-family: var(--f-label); text-transform: uppercase; letter-spacing: .14em; font-size: .78rem; font-weight: 600; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+
+/* frame: legend (nav) + sheet */
+.frame { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 100vh; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); gap: 0 36px; max-width: 1360px; margin: 0 auto; }
+.legend { position: sticky; top: env(safe-area-inset-top, 0px); align-self: start; padding-block: 28px; display: grid; gap: 22px; }
+.mark { text-decoration: none; display: grid; gap: 2px; }
+.mark b { font: 600 1.55rem/1 var(--f-text); font-style: italic; letter-spacing: -.01em; }
+.mark span { font-family: var(--f-label); letter-spacing: .16em; text-transform: uppercase; font-size: .72rem; color: var(--ink-soft); }
+.legend nav { display: grid; gap: 4px; border-top: 1px solid var(--contour-faint); padding-top: 14px; }
+.legend nav a { display: grid; grid-template-columns: 26px minmax(0, 1fr); align-items: center; text-decoration: none; padding: 4px 0; font-family: var(--f-label); letter-spacing: .1em; text-transform: uppercase; font-size: .92rem; font-weight: 500; }
+.legend nav a small { grid-column: 2; font: italic .82rem var(--f-text); text-transform: none; letter-spacing: 0; color: var(--ink-soft); }
+.legend nav a[aria-current="page"] { color: var(--trail); }
+.legend svg { width: 18px; height: 18px; }
+.coords { font-family: var(--f-label); font-size: .78rem; letter-spacing: .08em; color: var(--ink-soft); line-height: 1.5; }
+.coords a { text-decoration: none; }
+.theme-btn { justify-self: start; background: none; border: 1px solid var(--contour-faint); color: var(--ink); font: 600 .72rem var(--f-label); letter-spacing: .14em; text-transform: uppercase; padding: 5px 10px; border-radius: 2px; cursor: pointer; }
+@media (max-width: 860px) {
+  .frame { grid-template-columns: minmax(0, 1fr); }
+  .legend { position: static; padding-block: 16px 0; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+  .legend nav { grid-column: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 2px 12px; }
+  .legend nav a small, .coords { display: none; }
+}
+
+/* hero map */
+.sheet { min-width: 0; padding-block: 28px 0; }
+.map { position: relative; border: 1px solid var(--contour); background: var(--ground); overflow: hidden; }
+.mapcanvas { position: relative; height: clamp(380px, 64vh, 640px); cursor: crosshair; touch-action: manipulation; }
+.map canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.map .wp { position: absolute; transform: translate(-50%, -50%); font: italic 600 .95rem/1.1 var(--f-text); color: var(--water); text-decoration: none; text-align: center; max-width: 180px; text-shadow: 0 0 4px var(--ground), 0 0 8px var(--ground); }
+.map .wp::before { content: ""; display: block; width: 9px; height: 9px; margin: 0 auto 4px; border-radius: 50%; border: 2px solid var(--water); background: var(--ground); }
+.map .wp:hover { color: var(--trail); }
+.map .wp.peak { font: 600 .78rem/1.1 var(--f-label); letter-spacing: .12em; text-transform: uppercase; color: var(--ink); font-style: normal; }
+.map .wp.peak::before { border: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 10px solid var(--ink); border-radius: 0; background: none; width: 0; height: 0; }
+.cartouche { position: absolute; left: 14px; bottom: 14px; background: var(--ground); border: 1px solid var(--ink); padding: 12px 16px 10px; max-width: min(440px, calc(100% - 28px)); pointer-events: none; }
+.cartouche h1 { font: 500 clamp(1.9rem, 4.6vw, 3.4rem)/.95 var(--f-text); font-style: italic; margin: 4px 0 8px; letter-spacing: -.02em; }
+.cartouche p { margin: 0; font-size: .98rem; line-height: 1.4; }
+.maptools { position: absolute; right: 12px; top: 12px; display: flex; gap: 8px; align-items: center; }
+.maptools button { background: var(--ground); border: 1px solid var(--ink); color: var(--ink); font: 600 .72rem var(--f-label); letter-spacing: .12em; text-transform: uppercase; padding: 5px 9px; cursor: pointer; }
+.readout { font: 500 .8rem var(--f-label); letter-spacing: .06em; background: var(--ground); border: 1px solid var(--contour-faint); padding: 4px 8px; color: var(--ink-soft); }
+.scalebar { position: absolute; right: 14px; bottom: 14px; display: grid; gap: 3px; justify-items: end; pointer-events: none; }
+.scalebar i { width: 120px; height: 6px; border: 1px solid var(--ink); background: linear-gradient(90deg, var(--ink) 0 25%, transparent 25% 50%, var(--ink) 50% 75%, transparent 75%); }
+@media (max-width: 560px) { .scalebar { display: none; } .mapcanvas { height: 400px; } .cartouche { position: static; max-width: none; border: 0; border-top: 1px solid var(--contour); padding: 12px 14px; } .readout { font-size: .7rem; } .cartouche p { font-size: .9rem; } .map .wp { font-size: .82rem; max-width: 120px; } }
+
+/* columns */
+.cols { display: grid; grid-template-columns: minmax(0, 38rem) minmax(0, 1fr); gap: 20px 48px; padding-block: 44px; border-bottom: 1px solid var(--contour-faint); }
+.cols > * { min-width: 0; }
+.cols h2 { grid-column: 1 / -1; font: 500 clamp(1.7rem, 3.4vw, 2.5rem)/1.05 var(--f-text); margin: 0; letter-spacing: -.015em; text-wrap: balance; }
+.cols h2 em { color: var(--trail); }
+.prose p { margin: 0 0 1em; }
+.prose .lede { font-size: 1.32rem; line-height: 1.45; }
+.margin { font-size: .92rem; line-height: 1.5; color: var(--ink-soft); display: grid; gap: 16px; align-content: start; }
+.margin .note { border-top: 1px solid var(--contour); padding-top: 8px; }
+@media (max-width: 1000px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+
+/* trail log */
+.log { list-style: none; margin: 0; padding: 0; grid-column: 1 / -1; display: grid; }
+.log li { display: grid; grid-template-columns: 110px minmax(0, 1fr) 150px; gap: 8px 24px; padding: 18px 0; border-top: 1px solid var(--contour-faint); align-items: baseline; }
+.log h3 { margin: 0; font: 500 1.35rem/1.2 var(--f-text); text-wrap: balance; }
+.log h3 a { text-decoration: none; } .log h3 a:hover { text-decoration: underline; text-decoration-color: var(--trail); }
+.log p { margin: 4px 0 0; color: var(--ink-soft); font-size: 1rem; max-width: 62ch; }
+.log .side { text-align: right; }
+.flag { display: inline-block; font: 600 .7rem var(--f-label); letter-spacing: .12em; text-transform: uppercase; padding: 1px 6px; border: 1px solid currentColor; color: var(--trail); }
+.flag.done { color: var(--forest); }
+@media (max-width: 680px) { .log li { grid-template-columns: minmax(0, 1fr); gap: 4px; } .log .side { text-align: left; } }
+
+/* summits */
+.summits { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 28px; }
+.summit { display: grid; gap: 8px; align-content: start; }
+.summit canvas { width: 100%; aspect-ratio: 16 / 9; max-width: 100%; border: 1px solid var(--contour-faint); display: block; }
+.summit h3 { margin: 0; font: 500 1.3rem/1.2 var(--f-text); }
+.summit p { margin: 0; font-size: 1rem; color: var(--ink-soft); }
+.summit .alt { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+
+/* base camp */
+.camp { grid-column: 1 / -1; overflow-x: auto; }
+.camp table { width: 100%; border-collapse: collapse; font-size: 1rem; }
+.camp th { text-align: left; padding: 8px 14px 8px 0; border-bottom: 1px solid var(--ink); font-family: var(--f-label); font-weight: 600; text-transform: uppercase; letter-spacing: .12em; font-size: .74rem; color: var(--ink-soft); white-space: nowrap; }
+.camp td { padding: 12px 14px 12px 0; border-bottom: 1px solid var(--contour-faint); vertical-align: top; }
+.camp td.k { font: 600 .95rem var(--f-label); letter-spacing: .06em; white-space: nowrap; }
+.camp td.s { font: 500 .92rem var(--f-label); letter-spacing: .03em; color: var(--ink-soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pin { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--forest); margin-right: 8px; }
+.pin.building { background: none; border: 2px dashed var(--trail); }
+
+/* routes */
+.routes { grid-column: 1 / -1; display: grid; gap: 0; }
+.route { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 18px; padding: 16px 0; border-top: 1px solid var(--contour-faint); }
+.grade { font: 700 1.8rem/1 var(--f-label); color: var(--trail); letter-spacing: .02em; }
+.route h3 { margin: 0 0 4px; font: 500 1.25rem/1.25 var(--f-text); }
+.route p { margin: 0; color: var(--ink-soft); font-size: 1rem; max-width: 64ch; }
+
+/* post */
+.post { display: grid; grid-template-columns: minmax(0, 38rem) minmax(0, 1fr); gap: 0 48px; padding-block: 36px 60px; }
+.post > * { grid-column: 1; min-width: 0; }
+.post header { grid-column: 1 / -1; display: grid; gap: 12px; padding-bottom: 24px; margin-bottom: 28px; border-bottom: 1px solid var(--contour); }
+.post h1 { font: 500 clamp(2.1rem, 5vw, 3.6rem)/1.02 var(--f-text); letter-spacing: -.02em; margin: 0; max-width: 20ch; text-wrap: balance; }
+.post .dek { font: italic 1.3rem/1.45 var(--f-text); color: var(--ink-soft); margin: 0; max-width: 46ch; }
+.article p { margin: 0 0 1.05em; }
+.article h3 { font: 600 .95rem var(--f-label); letter-spacing: .16em; text-transform: uppercase; margin: 2em 0 .5em; color: var(--trail); }
+.article div.tex { overflow-x: auto; padding: 8px 0 18px; }
+.article math { font-size: 1.05em; }
+.article blockquote { margin: 1.2em 0; font-size: .95rem; line-height: 1.5; color: var(--ink-soft); border-top: 1px solid var(--contour); padding-top: 8px; }
+@media (min-width: 1100px) { .article { display: contents; } .article > * { grid-column: 1; } .article blockquote { grid-column: 2; grid-row: span 3; margin: 0; align-self: start; } }
+.draft-note { font: 500 .8rem var(--f-label); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft); }
+
+footer { border-top: 1px solid var(--contour); padding-block: 28px 40px; display: grid; grid-template-columns: minmax(0, 38rem) minmax(0, 1fr); gap: 20px 48px; }
+footer blockquote { margin: 0; font: italic 1.4rem/1.35 var(--f-text); }
+footer cite { display: block; margin-top: 8px; font: 500 .78rem var(--f-label); font-style: normal; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft); }
+.links { display: grid; gap: 4px; align-content: start; font-family: var(--f-label); letter-spacing: .06em; font-size: 1rem; }
+.links a { text-decoration: none; } .links a::before { content: "→ "; color: var(--trail); }
+@media (max-width: 1000px) { footer { grid-template-columns: minmax(0, 1fr); } .post { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="frame">
+  <aside class="legend">
+    <a class="mark" href="#home"><b>Yago Tomaszewski</b><span>Survey of a working mind</span></a>
+    <nav aria-label="Sections">
+      <a href="#trail-log" data-r="trail-log"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2 14 C6 4, 10 16, 16 4" fill="none" stroke="var(--trail)" stroke-width="2" stroke-dasharray="3 2"/></svg>Trail log<small>writing</small></a>
+      <a href="#summits" data-r="summits"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 3 L16 15 L2 15 Z" fill="var(--ink)"/></svg>Summits<small>projects</small></a>
+      <a href="#base-camp" data-r="base-camp"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 15 L9 4 L15 15 M6 15 L9 10 L12 15" fill="none" stroke="var(--forest)" stroke-width="2"/></svg>Base camp<small>homelab</small></a>
+      <a href="#unclimbed" data-r="unclimbed"><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="none" stroke="var(--water)" stroke-width="2" stroke-dasharray="2 2.5"/></svg>Unclimbed<small>ideas</small></a>
+    </nav>
+    <div class="coords">Sheet 01 · 1:25 000<br><a href="https://maps.google.com/?q=38.7223,-9.1393" target="_blank" rel="noopener">38°43′N 9°08′W</a><br>Lisbon datum</div>
+    <button class="theme-btn" id="themeBtn" type="button">Day / Night</button>
+  </aside>
+  <div class="sheet">
+    <main id="view"></main>
+    <footer>
+      <blockquote><span id="fq"></span><cite id="fc"></cite></blockquote>
+      <div class="links" id="flinks"></div>
+    </footer>
+  </div>
+</div>
+
+<script src="content.js"></script>
+<script>
+(() => {
+const S = window.SITE;
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const root = document.documentElement;
+const tok = n => getComputedStyle(root).getPropertyValue(n).trim();
+const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const nice = d => { const [y, m, dd] = d.split("-"); return `${+dd} ${MON[+m - 1]} ${y}`; };
+
+try { const t = localStorage.getItem("land-theme"); if (t) root.dataset.theme = t; } catch (e) {}
+$("#themeBtn").onclick = () => {
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark"; try { localStorage.setItem("land-theme", root.dataset.theme); } catch (e) {}
+  redraw();
+};
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => redraw());
+$("#fq").textContent = "“" + S.quote.text + "”"; $("#fc").textContent = S.quote.src;
+$("#flinks").innerHTML = S.links.map(l => `<a href="${l.href}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join("");
+
+/* ---------- terrain ---------- */
+function rng(seed) { let s = seed >>> 0; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
+function makeField(seed, bumps, valleys) {
+  const r = rng(seed); const G = [];
+  for (let i = 0; i < bumps; i++) G.push([r(), r(), 0.08 + r() * 0.16, 0.6 + r() * 0.9]);
+  valleys.forEach(([x, y, s, a]) => G.push([x, y, s, a]));
+  const f = (x, y) => { let v = 0.25 * Math.sin(x * 7.1 + 1.3) * Math.cos(y * 5.3 - .4) * 0.35; for (const [gx, gy, s, a] of G) { const dx = x - gx, dy = y - gy; v += a * Math.exp(-(dx * dx + dy * dy) / (2 * s * s)); } return v; };
+  return f;
+}
+/* marching squares over an n×m grid of samples, drawn as line segments */
+function contours(ctx, f, W, H, opt) {
+  const step = opt.step, nx = Math.ceil(W / step) + 1, ny = Math.ceil(H / step) + 1, ax = opt.aspect;
+  const v = new Float32Array(nx * ny); let lo = Infinity, hi = -Infinity;
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const z = f(i * step / W * ax, j * step / H); v[j * nx + i] = z; lo = Math.min(lo, z); hi = Math.max(hi, z); }
+  const levels = opt.levels, seg = [];
+  for (let k = 1; k < levels; k++) {
+    const L = lo + (hi - lo) * k / levels; const major = k % 5 === 0;
+    ctx.beginPath();
+    for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+      const a = v[j * nx + i], b = v[j * nx + i + 1], c = v[(j + 1) * nx + i + 1], d = v[(j + 1) * nx + i];
+      const idx = (a > L) | ((b > L) << 1) | ((c > L) << 2) | ((d > L) << 3); if (idx === 0 || idx === 15) continue;
+      const x = i * step, y = j * step, t = (p, q) => (L - p) / (q - p || 1e-9);
+      const T = [x + step * t(a, b), y], Rr = [x + step, y + step * t(b, c)], Bm = [x + step * t(d, c), y + step], Lf = [x, y + step * t(a, d)];
+      const pairs = { 1: [Lf, T], 2: [T, Rr], 3: [Lf, Rr], 4: [Rr, Bm], 5: [Lf, T, Rr, Bm], 6: [T, Bm], 7: [Lf, Bm], 8: [Bm, Lf], 9: [T, Bm], 10: [T, Rr, Bm, Lf], 11: [Rr, Bm], 12: [Rr, Lf], 13: [T, Rr], 14: [Lf, T] }[idx];
+      for (let p = 0; p < pairs.length; p += 2) { ctx.moveTo(pairs[p][0], pairs[p][1]); ctx.lineTo(pairs[p + 1][0], pairs[p + 1][1]); }
+    }
+    ctx.strokeStyle = major ? opt.major : opt.minor; ctx.lineWidth = major ? opt.wMajor : opt.wMinor; ctx.stroke();
+  }
+  return { lo, hi };
+}
+
+/* ---------- hero map with gradient descent walkers ---------- */
+const VALLEYS = [[0.25, 0.30, 0.10, -1.6], [0.62, 0.56, 0.09, -1.3], [0.98, 0.26, 0.08, -1.1], [1.38, 0.32, 0.08, -0.9], [1.16, 0.72, 0.08, -1.0]];
+const PEAKS = [[0.60, 0.14], [1.55, 0.66], [0.92, 0.62]];
+let map = null;
+function mountMap(el) {
+  el = $(".mapcanvas", el); const cv = $("canvas", el), ctx = cv.getContext("2d");
+  const base = document.createElement("canvas"), bctx = base.getContext("2d");
+  const field = makeField(7, 14, VALLEYS.concat(PEAKS.map(([x, y]) => [x, y, 0.09, 1.4])));
+  let W, H, aspect, walkers = [], count = 0, raf = 0, range;
+  const toF = (px, py) => [px / W * aspect, py / H];
+  const toP = (fx, fy) => [fx / aspect * W, fy * H];
+  const grad = (x, y) => { const e = 1e-3; return [(field(x + e, y) - field(x - e, y)) / (2 * e), (field(x, y + e) - field(x, y - e)) / (2 * e)]; };
+  const elev = z => Math.round(((z - range.lo) / (range.hi - range.lo)) * 1800 + 200);
+  function paintBase() {
+    const d = devicePixelRatio || 1; const r = el.getBoundingClientRect(); W = r.width; H = r.height; aspect = W / H;
+    for (const c of [cv, base]) { c.width = W * d; c.height = H * d; }
+    bctx.setTransform(d, 0, 0, d, 0, 0); ctx.setTransform(d, 0, 0, d, 0, 0);
+    bctx.clearRect(0, 0, W, H);
+    range = contours(bctx, field, W, H, { step: W < 600 ? 5 : 4, aspect, levels: 40, major: tok("--contour"), minor: tok("--contour-faint"), wMajor: 1.3, wMinor: .8 });
+    // labels on map
+    el.querySelectorAll(".wp").forEach(n => n.remove());
+    const posts = S.posts.slice(0, VALLEYS.length);
+    VALLEYS.forEach(([x, y], i) => { const [px, py] = toP(x, y); if (px > W - 70 || !posts[i]) return; const a = document.createElement("a"); a.className = "wp"; a.href = "#post-" + posts[i].slug; a.style.left = px + "px"; a.style.top = py + "px"; a.textContent = posts[i].short; el.appendChild(a); });
+    const projs = S.projects.slice(0, PEAKS.length);
+    PEAKS.forEach(([x, y], i) => { const [px, py] = toP(x, y); if (px > W - 90) return; const a = document.createElement("a"); a.className = "wp peak"; a.href = "#summits"; a.style.left = px + "px"; a.style.top = py + "px"; a.textContent = projs[i].name.split(" ").slice(0, 2).join(" ") + " · " + elev(field(x, y)) + " m"; el.appendChild(a); });
+  }
+  function spawn(fx, fy, label) {
+    count++; const w = { x: fx, y: fy, vx: 0, vy: 0, path: [[fx, fy]], done: false, steps: 0, n: count };
+    walkers.push(w); if (walkers.length > 9) walkers.shift();
+    if (reduce) { while (!w.done) stepW(w); }
+    return w;
+  }
+  function stepW(w) {
+    const [gx, gy] = grad(w.x, w.y); const lr = 0.0005, mu = 0.86;
+    w.vx = mu * w.vx - lr * gx; w.vy = mu * w.vy - lr * gy; w.x += w.vx; w.y += w.vy; w.steps++;
+    w.x = Math.max(0, Math.min(aspect, w.x)); w.y = Math.max(0, Math.min(1, w.y));
+    w.path.push([w.x, w.y]);
+    if ((Math.hypot(w.vx, w.vy) < 2e-5 && w.steps > 20) || w.steps > 900) { w.done = true; readout(w); }
+  }
+  function readout(w) { const r = $("#readout"); if (r) r.textContent = `Walker ${w.n}: ${w.steps} steps, settled at ${elev(field(w.x, w.y))} m`; }
+  function frame() {
+    ctx.clearRect(0, 0, W, H); ctx.drawImage(base, 0, 0, W, H);
+    const trail = tok("--trail"), ink = tok("--ink");
+    for (const w of walkers) {
+      if (!w.done) for (let k = 0; k < 3 && !w.done; k++) stepW(w);
+      ctx.beginPath(); w.path.forEach(([x, y], i) => { const [px, py] = toP(x, y); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
+      ctx.setLineDash([6, 4]); ctx.strokeStyle = trail; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
+      const [sx, sy] = toP(w.path[0][0], w.path[0][1]); ctx.fillStyle = ink; ctx.fillRect(sx - 3, sy - 3, 6, 6);
+      const [px, py] = toP(w.x, w.y); ctx.beginPath(); ctx.arc(px, py, w.done ? 5 : 4, 0, 7); ctx.fillStyle = w.done ? trail : ink; ctx.fill();
+    }
+    if (walkers.some(w => !w.done)) raf = requestAnimationFrame(frame); else raf = 0;
+  }
+  const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
+  el.addEventListener("click", e => { if (e.target.closest("a,button")) return; const r = el.getBoundingClientRect(); const [fx, fy] = toF(e.clientX - r.left, e.clientY - r.top); spawn(fx, fy); kick(); });
+  function seed() { walkers = []; count = 0; const r = rng(Date.now() % 100000); for (let i = 0; i < 4; i++) spawn(r() * aspect, r()); kick(); }
+  paintBase(); seed();
+  map = { repaint() { paintBase(); walkers.forEach(w => w.done = w.done); kick(); frame(); }, seed };
+  $("#reseed").onclick = e => { e.stopPropagation(); seed(); };
+}
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => map && $(".map") && map.repaint(), 150); });
+
+/* small contour thumbnails for project cards */
+function thumbs(rootEl) {
+  rootEl.querySelectorAll("canvas[data-seed]").forEach(c => {
+    const d = devicePixelRatio || 1, r = c.getBoundingClientRect(); c.width = r.width * d; c.height = r.height * d;
+    const x = c.getContext("2d"); x.setTransform(d, 0, 0, d, 0, 0);
+    const seed = +c.dataset.seed, h = +c.dataset.h; const f = makeField(seed, 5, [[0.9, 0.5, 0.16, h]]);
+    contours(x, f, r.width, r.height, { step: 4, aspect: r.width / r.height, levels: 22, major: tok("--contour"), minor: tok("--contour-faint"), wMajor: 1.2, wMinor: .7 });
+    const [px, py] = [0.9 / (r.width / r.height) * r.width, 0.5 * r.height];
+    x.beginPath(); x.moveTo(px, py - 7); x.lineTo(px + 7, py + 5); x.lineTo(px - 7, py + 5); x.closePath(); x.fillStyle = tok("--ink"); x.fill();
+  });
+}
+
+/* ---------- views ---------- */
+const STATE = { running: ["On the ridge", "In daily use"], building: ["Base camp", "Being assembled"], planning: ["Route planning", "Not started"], shipped: ["Summited", "Done"] };
+const GRADE = { 5: "7A", 4: "6C", 3: "6A", 2: "5" };
+const logList = posts => `<ol class="log">${posts.map(p => `<li><span class="lbl">${nice(p.date)}</span><div><h3><a href="#post-${p.slug}">${esc(p.title)}</a></h3><p>${esc(p.dek)}</p></div><div class="side"><span class="lbl">${p.minutes} min · ${esc(p.tags[0])}</span><br><span class="flag ${p.draft ? "" : "done"}">${p.draft ? "In progress" : "Published"}</span></div></li>`).join("")}</ol>`;
+const V = {
+  home: () => `
+    <section class="map" id="map" aria-label="Interactive contour map. Click to drop a gradient descent walker.">
+      <div class="mapcanvas"><canvas></canvas>
+      <div class="maptools"><span class="readout" id="readout">Click anywhere to drop a walker</span><button type="button" id="reseed">Reset</button></div>
+      <div class="scalebar"><i></i><span class="lbl">1 post ≈ 7 min</span></div></div>
+      <div class="cartouche"><span class="lbl">Sheet 01 · Loss surface, Lisbon datum</span><h1>Yago Tomaszewski</h1><p>Data scientist and systems architect. Writing about optimisation, machines, and the hills I chose to climb.</p></div>
+    </section>
+    <section class="cols">
+      <h2>Every walker ends in <em>a</em> minimum. Few end in <em>the</em> minimum.</h2>
+      <div class="prose"><p class="lede">${esc(S.about[0])}</p><p>${esc(S.about[1])}</p><p>${esc(S.about[2])}</p></div>
+      <div class="margin">
+        <div class="note"><span class="lbl">The map above</span><br>A sum of Gaussians, contoured with marching squares. Each red trail is gradient descent with momentum. Valleys are posts, triangles are projects. Click to add a walker.</div>
+        <div class="note"><span class="lbl">Working thesis</span><br><i>${esc(S.thesis)}</i></div>
+        <div class="note"><span class="lbl">Now</span><br>${S.now.map(esc).join("<br>")}</div>
+      </div>
+    </section>
+    <section class="cols"><h2>Trail log</h2>${logList(S.posts.slice(0, 3))}<p class="lbl" style="grid-column:1/-1;margin:0"><a href="#trail-log">All entries →</a></p></section>`,
+  "trail-log": () => `<section class="cols"><span class="lbl" style="grid-column:1/-1">Writing</span><h2>Trail log</h2><div class="prose" style="grid-column:1/-1"><p class="lede">Notes from the ground. Optimisation, hardware, and whatever else earns the space.</p></div>${logList(S.posts)}</section>`,
+  summits: () => `<section class="cols"><span class="lbl" style="grid-column:1/-1">Projects</span><h2>Summits, ridges, and routes still on paper</h2>
+    <div class="summits">${S.projects.map((p, i) => `<article class="summit"><canvas data-seed="${i * 31 + 5}" data-h="${{ shipped: 1.6, running: 1.2, building: .8, planning: .4 }[p.state]}" aria-hidden="true"></canvas>
+      <div class="alt"><span class="lbl">${STATE[p.state][0]}</span><span class="lbl">${p.year}</span></div><h3>${esc(p.name)}</h3><p>${esc(p.text)}</p><span class="lbl">${esc(p.metric.k)}: ${esc(p.metric.v)}</span></article>`).join("")}</div></section>`,
+  "base-camp": () => `<section class="cols"><span class="lbl" style="grid-column:1/-1">Homelab</span><h2>Base camp</h2>
+    <div class="prose"><p class="lede">The machines that stay home. One Proxmox node running, one GPU node being assembled, and a desktop that has seen four monitors and one kernel panic.</p></div>
+    <div class="margin"><div class="note"><span class="lbl">Next ascent</span><br>Join the RTX 3090 box to Proxmox as node two, then decide whether a second card over NVLink is worth 48 GB of pooled VRAM.</div></div>
+    <div class="camp"><table><thead><tr><th>Station</th><th>Hardware</th><th>Runs</th><th>Role</th></tr></thead><tbody>
+    ${S.lab.nodes.map(n => `<tr><td class="k"><span class="pin ${n.state === "up" ? "" : "building"}"></span>${esc(n.id)}</td><td class="s">${esc(n.cpu)} · ${esc(n.ram)}<br>${esc(n.gpu)}</td><td class="s">${esc(n.os)}</td><td>${esc(n.role)}. ${esc(n.note)}</td></tr>`).join("")}</tbody></table></div>
+    <h2 style="margin-top:28px">The pack</h2>
+    <div class="camp"><table><thead><tr><th>Item</th><th>Spec</th><th>Runs</th><th>Field notes</th></tr></thead><tbody>
+    ${S.lab.carry.map(c => `<tr><td class="k">${esc(c.name)}</td><td class="s">${esc(c.spec)}</td><td class="s">${esc(c.os)}</td><td>${esc(c.note)}</td></tr>`).join("")}</tbody></table></div></section>`,
+  unclimbed: () => `<section class="cols"><span class="lbl" style="grid-column:1/-1">Ideas</span><h2>Unclimbed problems</h2>
+    <div class="prose"><p class="lede">Graded like boulder problems. Higher grade, more I want it.</p></div><div class="margin"><div class="note"><span class="lbl">Grades</span><br>Fontainebleau scale, from 5 (warm up) to 7A (project).</div></div>
+    <div class="routes">${S.ideas.map(i => `<div class="route"><span class="grade">${GRADE[i.heat] || "4"}</span><div><h3>${esc(i.title)}</h3><p>${esc(i.why)}</p></div></div>`).join("")}</div></section>`,
+  post: slug => { const p = S.posts.find(x => x.slug === slug); if (!p) return V.home(); const body = S.postBody[slug];
+    return `<article class="post"><header><span class="lbl">${nice(p.date)} · ${p.minutes} min · ${p.tags.join(", ")}</span><h1>${esc(p.title)}</h1><p class="dek">${esc(p.dek)}</p></header>
+      ${body ? `<div class="article">${body}</div>` : `<p><i>This route is still being scouted.</i> The entry will appear in the trail log when it is walked.</p><p class="lbl"><a href="#trail-log">← Trail log</a></p>`}</article>`; }
+};
+function route() {
+  const h = location.hash.slice(1) || "home"; map = null;
+  $("#view").innerHTML = h.startsWith("post-") ? V.post(h.slice(5)) : (V[h] || V.home)();
+  document.querySelectorAll(".legend nav a").forEach(a => a.setAttribute("aria-current", a.dataset.r === h || (h.startsWith("post-") && a.dataset.r === "trail-log") ? "page" : "false"));
+  const m = $("#map"); if (m) mountMap(m);
+  thumbs($("#view"));
+  if (h !== "home") scrollTo(0, 0);
+}
+function redraw() { if (map) map.repaint(); thumbs($("#view")); }
+addEventListener("hashchange", route);
+route();
+})();
+</script>

@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<!-- /standalone wrapper -->
+<title>yagOS</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=JetBrains+Mono:wght@400;600;800&family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&display=swap">
+<style>
+/* Layout: a tiling window manager. Waybar on top, five workspaces (one per section), gapped tiles, a real terminal. Dark first. */
+:root {
+  --bg: #070b16;
+  --wall-a: #0a1430;
+  --wall-b: #1a0b2e;
+  --win: rgba(10, 16, 30, .74);
+  --win-solid: #0b1222;
+  --bar: rgba(7, 11, 22, .82);
+  --fg: #b6c8da;
+  --fg-hi: #e9f4ff;
+  --fg-dim: #627890;
+  --line: rgba(120, 170, 220, .16);
+  --acc: #00c2ec;
+  --acc-2: #a66bff;
+  --ok: #3ee39a;
+  --warn: #ffb547;
+  --bad: #ff5d73;
+  --sel: rgba(0, 194, 236, .14);
+  --f-ui: "Space Mono", ui-monospace, monospace;
+  --f-term: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --f-read: "IBM Plex Sans", system-ui, sans-serif;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+  --bg: #efe9df; --wall-a: #f6efe3; --wall-b: #e7dccb; --win: rgba(252, 249, 243, .8); --win-solid: #fbf8f2; --bar: rgba(244, 238, 228, .9);
+  --fg: #4a4038; --fg-hi: #1c1612; --fg-dim: #8d8073; --line: rgba(90, 70, 50, .18); --acc: #c4560a; --acc-2: #8a3ffc;
+  --ok: #1f8a55; --warn: #b26a00; --bad: #c8293e; --sel: rgba(196, 86, 10, .1); color-scheme: light; } }
+:root[data-theme="light"] {
+  --bg: #efe9df; --wall-a: #f6efe3; --wall-b: #e7dccb; --win: rgba(252, 249, 243, .8); --win-solid: #fbf8f2; --bar: rgba(244, 238, 228, .9);
+  --fg: #4a4038; --fg-hi: #1c1612; --fg-dim: #8d8073; --line: rgba(90, 70, 50, .18); --acc: #c4560a; --acc-2: #8a3ffc;
+  --ok: #1f8a55; --warn: #b26a00; --bad: #c8293e; --sel: rgba(196, 86, 10, .1); color-scheme: light; }
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--fg); font: 13px/1.55 var(--f-ui); overflow: hidden; }
+a { color: var(--acc); }
+:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+#wall { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; background: radial-gradient(120% 90% at 20% 10%, var(--wall-a), transparent 60%), radial-gradient(100% 80% at 90% 100%, var(--wall-b), transparent 60%), var(--bg); }
+
+/* waybar */
+.bar { position: fixed; top: 0; left: 0; right: 0; z-index: 3; padding-top: env(safe-area-inset-top, 0px); padding-left: max(10px, env(safe-area-inset-left, 0px)); padding-right: max(10px, env(safe-area-inset-right, 0px)); }
+.bar-in { margin-top: 8px; height: 36px; display: flex; align-items: center; gap: 10px; background: var(--bar); border: 1px solid var(--line); border-radius: 10px; padding: 0 6px; backdrop-filter: blur(12px); }
+.ws { display: flex; gap: 2px; }
+.ws a { text-decoration: none; color: var(--fg-dim); padding: 3px 9px; border-radius: 7px; font-size: 12px; display: flex; gap: 6px; }
+.ws a b { font-weight: 700; color: var(--fg); }
+.ws a[aria-current="page"] { background: var(--sel); color: var(--acc); box-shadow: inset 0 -2px 0 var(--acc); }
+.ws a[aria-current="page"] b { color: var(--acc); }
+.ws a:hover { color: var(--fg-hi); }
+.wtitle { flex: 1; text-align: center; color: var(--fg-dim); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.mods { display: flex; gap: 12px; align-items: center; font-size: 11.5px; white-space: nowrap; }
+.mods .m { display: flex; gap: 5px; align-items: center; }
+.mods .m i { font-style: normal; color: var(--fg-dim); }
+.spark { width: 36px; height: 14px; display: block; }
+.mods button { background: none; border: 1px solid var(--line); color: var(--fg); border-radius: 6px; font: 11px var(--f-ui); padding: 2px 7px; cursor: pointer; }
+.clock { color: var(--fg-hi); font-weight: 700; }
+
+/* workspace + tiling */
+#ws { position: fixed; z-index: 1; inset: calc(env(safe-area-inset-top, 0px) + 54px) 0 0 0; padding: 0 max(10px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px)); display: grid; gap: 10px; }
+#ws.enter { animation: slide .32s cubic-bezier(.2, .9, .2, 1); }
+#ws.enter-back { animation: slideBack .32s cubic-bezier(.2, .9, .2, 1); }
+@keyframes slide { from { transform: translateX(4%); opacity: .3; } }
+@keyframes slideBack { from { transform: translateX(-4%); opacity: .3; } }
+.win { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--win); border-radius: 10px; border: 2px solid var(--line); backdrop-filter: blur(10px); overflow: hidden; position: relative; }
+.win.active { border-color: transparent; background: linear-gradient(var(--win-solid), var(--win-solid)) padding-box, linear-gradient(135deg, var(--acc), var(--acc-2)) border-box; }
+.win > header { display: flex; justify-content: space-between; gap: 10px; padding: 5px 12px; font-size: 11px; color: var(--fg-dim); border-bottom: 1px solid var(--line); flex: none; }
+.win > header b { color: var(--fg); font-weight: 400; }
+.win.active > header b { color: var(--acc); }
+.win .body { padding: 14px 16px; overflow: auto; flex: 1; min-height: 0; }
+
+/* fetch card */
+.fetch { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px; align-items: start; }
+.logo { font: 400 18px/1 var(--f-term); letter-spacing: -1px; color: var(--acc); white-space: pre; margin: 0; background: linear-gradient(180deg, var(--acc), var(--acc-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.kv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1px 12px; margin: 0; font-family: var(--f-term); font-size: 12.5px; }
+.kv dt { color: var(--acc); font-weight: 600; } .kv dd { margin: 0; color: var(--fg); min-width: 0; overflow-wrap: anywhere; }
+.who { font: 800 clamp(20px, 2.6vw, 30px)/1.1 var(--f-term); color: var(--fg-hi); margin: 0 0 4px; letter-spacing: -.02em; }
+.who span { color: var(--acc); }
+.swatch { display: flex; gap: 4px; margin-top: 10px; } .swatch i { width: 18px; height: 10px; border-radius: 2px; }
+.thesis { font: italic 15px/1.5 var(--f-read); color: var(--fg-hi); border-left: 2px solid var(--acc); padding-left: 12px; margin: 14px 0 0; max-width: 60ch; }
+
+/* terminal */
+.term { font: 12.5px/1.55 var(--f-term); color: var(--fg); display: flex; flex-direction: column; }
+.term .out { white-space: pre-wrap; word-break: break-word; }
+.term .ln { display: flex; gap: 8px; align-items: baseline; }
+.ps1 { color: var(--ok); white-space: nowrap; } .ps1 em { color: var(--acc); font-style: normal; }
+.term input { flex: 1; min-width: 0; background: none; border: 0; color: var(--fg-hi); font: inherit; outline: none; caret-color: var(--acc); }
+.c-acc { color: var(--acc); } .c-dim { color: var(--fg-dim); } .c-ok { color: var(--ok); } .c-warn { color: var(--warn); } .c-bad { color: var(--bad); } .c-hi { color: var(--fg-hi); } .c-2 { color: var(--acc-2); }
+.term a { color: var(--acc); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chips button { font: 11px var(--f-term); color: var(--fg-dim); background: var(--sel); border: 1px solid var(--line); border-radius: 5px; padding: 2px 7px; cursor: pointer; }
+.chips button:hover { color: var(--acc); }
+
+/* lists */
+.list { list-style: none; margin: 0; padding: 0; font-family: var(--f-term); font-size: 12.5px; }
+.list a, .list .row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; padding: 6px 8px; border-radius: 6px; text-decoration: none; color: var(--fg); align-items: baseline; }
+.list a:hover, .list a.on { background: var(--sel); color: var(--fg-hi); }
+.list a.on { box-shadow: inset 2px 0 0 var(--acc); }
+.list .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tag { font-size: 10.5px; padding: 0 6px; border-radius: 4px; border: 1px solid var(--line); color: var(--fg-dim); white-space: nowrap; }
+.tag.draft { color: var(--warn); border-color: currentColor; } .tag.live { color: var(--ok); border-color: currentColor; }
+
+/* reader */
+.reader { font: 16px/1.72 var(--f-read); color: var(--fg); max-width: 68ch; }
+.reader h1 { font: 800 clamp(22px, 2.6vw, 32px)/1.15 var(--f-term); color: var(--fg-hi); margin: 0 0 10px; letter-spacing: -.02em; text-wrap: balance; }
+.reader h3 { font: 700 18px var(--f-term); color: var(--fg-hi); margin: 1.6em 0 .3em; }
+.reader h3::before { content: "## "; color: var(--acc); }
+.reader .dek { color: var(--fg-dim); font-size: 17px; margin: 0 0 14px; }
+.reader .fm { font: 12px var(--f-term); color: var(--fg-dim); border: 1px dashed var(--line); border-radius: 6px; padding: 8px 10px; margin-bottom: 18px; white-space: pre-wrap; }
+.reader blockquote { margin: 1.4em 0; padding: 10px 14px; border-left: 3px solid var(--acc-2); background: var(--sel); font-style: italic; }
+.reader div.tex { overflow-x: auto; padding: 6px 0; color: var(--fg-hi); }
+.reader math { color: var(--fg-hi); }
+.draft-note { font: 12px var(--f-term); color: var(--fg-dim); }
+
+/* btop */
+.proc { width: 100%; border-collapse: collapse; font: 12px var(--f-term); }
+.proc th { text-align: left; color: var(--fg-dim); font-weight: 400; padding: 4px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.proc td { padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.proc tr { cursor: pointer; } .proc tr:hover td, .proc tr.on td { background: var(--sel); color: var(--fg-hi); }
+.proc tr.on td:first-child { box-shadow: inset 2px 0 0 var(--acc); }
+.meter { display: inline-block; width: 90px; height: 8px; background: var(--line); border-radius: 2px; vertical-align: middle; overflow: hidden; }
+.meter i { display: block; height: 100%; background: linear-gradient(90deg, var(--ok), var(--warn), var(--bad)); }
+.st { font-size: 10.5px; } .st.running { color: var(--ok); } .st.building { color: var(--warn); } .st.planning { color: var(--acc-2); } .st.shipped { color: var(--acc); }
+.scroll-x { overflow-x: auto; }
+.detail h2 { font: 800 22px/1.2 var(--f-term); color: var(--fg-hi); margin: 0 0 6px; letter-spacing: -.01em; }
+.detail p { font: 15px/1.65 var(--f-read); max-width: 60ch; }
+
+/* lab */
+.topo { width: 100%; height: auto; display: block; }
+.topo text { font-family: var(--f-term); }
+.vram { display: grid; gap: 10px; font: 12px var(--f-term); }
+.vram .r { display: grid; grid-template-columns: 150px minmax(0, 1fr) 64px; gap: 10px; align-items: center; }
+.vram .track { position: relative; height: 14px; background: var(--line); border-radius: 3px; }
+.vram .track i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; }
+.vram .track::after { content: ""; position: absolute; left: 50%; top: -4px; bottom: -4px; border-left: 1px dashed var(--fg-dim); }
+.vram .axis { display: grid; grid-template-columns: 150px minmax(0, 1fr) 64px; gap: 10px; color: var(--fg-dim); font-size: 10.5px; }
+.vram .axis span:nth-child(2) { display: flex; justify-content: space-between; }
+.inv { width: 100%; border-collapse: collapse; font: 12px var(--f-term); }
+.inv td, .inv th { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.inv th { color: var(--fg-dim); font-weight: 400; } .inv td:first-child { color: var(--acc); white-space: nowrap; }
+
+/* ideas */
+.notes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 10px; }
+.note { border: 1px solid var(--line); border-radius: 8px; padding: 12px; background: var(--sel); }
+.note h3 { margin: 0 0 6px; font: 700 13.5px/1.35 var(--f-term); color: var(--fg-hi); }
+.note p { margin: 0; font: 14px/1.55 var(--f-read); }
+.heat { font: 11px var(--f-term); color: var(--warn); letter-spacing: 2px; margin-bottom: 6px; }
+.quote { font: italic 17px/1.5 var(--f-read); color: var(--fg-hi); }
+.quote cite { display: block; margin-top: 8px; font: 11px var(--f-term); color: var(--fg-dim); font-style: normal; }
+
+/* phone: windows stack and the page scrolls */
+@media (max-width: 760px) {
+  body { overflow: auto; }
+  #wall { position: fixed; }
+  .bar { position: sticky; }
+  .wtitle, .mods .m.hide-s { display: none; }
+  .ws a span { display: none; } .ws a[aria-current="page"] span { display: inline; }
+  #ws { position: relative; inset: auto; display: flex; flex-direction: column; padding-top: 10px; min-height: 100%; }
+  .win { max-height: none; } .win .body { overflow: visible; }
+  .win.tall .body { max-height: 70vh; overflow: auto; }
+  .fetch { grid-template-columns: minmax(0, 1fr); } .logo { font-size: 16px; }
+  .vram .r, .vram .axis { grid-template-columns: 96px minmax(0, 1fr) 52px; }
+}
+@media (prefers-reduced-motion: reduce) { #ws.enter, #ws.enter-back { animation: none; } }
+</style>
+
+<canvas id="wall" aria-hidden="true"></canvas>
+<div class="bar"><div class="bar-in">
+  <nav class="ws" id="wsnav" aria-label="Workspaces"></nav>
+  <div class="wtitle" id="wtitle"></div>
+  <div class="mods">
+    <span class="m hide-s" title="Simulated load"><i>cpu</i><canvas class="spark" id="sp1" width="72" height="28"></canvas></span>
+    <span class="m hide-s" title="Simulated GPU temperature"><i>3090</i><span id="gtemp">41°C</span></span>
+    <button type="button" id="themeBtn" aria-label="Toggle theme">◐</button>
+    <span class="clock" id="clock">--:--</span>
+  </div>
+</div></div>
+<main id="ws"></main>
+
+<script src="content.js"></script>
+<script>
+(() => {
+const S = window.SITE;
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const narrow = () => innerWidth <= 760;
+const WS = [["home", "~"], ["writing", "posts"], ["projects", "btop"], ["lab", "lab"], ["ideas", "notes"]];
+let current = "home", termHistory = [], selProject = S.projects[0].id;
+
+/* theme */
+const root = document.documentElement;
+try { const t = localStorage.getItem("yagos-theme"); if (t) root.dataset.theme = t; } catch (e) {}
+const isLight = () => root.dataset.theme ? root.dataset.theme === "light" : matchMedia("(prefers-color-scheme: light)").matches;
+function toggleTheme() { root.dataset.theme = isLight() ? "dark" : "light"; try { localStorage.setItem("yagos-theme", root.dataset.theme); } catch (e) {} }
+$("#themeBtn").onclick = toggleTheme;
+const tok = n => getComputedStyle(root).getPropertyValue(n).trim();
+
+/* clock + sim meters */
+const fmt = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Lisbon", hour: "2-digit", minute: "2-digit", hour12: false });
+const fmtD = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Lisbon", weekday: "short", day: "2-digit", month: "short" });
+const tick = () => $("#clock").textContent = fmtD.format(new Date()) + "  " + fmt.format(new Date());
+tick(); setInterval(tick, 5000);
+const sp = $("#sp1"), spc = sp.getContext("2d"), load = Array.from({ length: 24 }, () => 20 + Math.random() * 20);
+function meters() {
+  load.push(Math.max(4, Math.min(96, load[load.length - 1] + (Math.random() - .5) * 18))); load.shift();
+  spc.clearRect(0, 0, 72, 28); spc.strokeStyle = tok("--acc"); spc.lineWidth = 2; spc.beginPath();
+  load.forEach((v, i) => { const x = i / 23 * 72, y = 27 - v / 100 * 26; i ? spc.lineTo(x, y) : spc.moveTo(x, y); }); spc.stroke();
+  $("#gtemp").textContent = (40 + Math.round(load[23] / 6)) + "°C";
+}
+meters(); if (!reduce) setInterval(meters, 1200);
+
+/* wallpaper: a slowly turning point cloud of a torus knot */
+const wall = $("#wall"), wc = wall.getContext("2d");
+let WW, WH;
+function wsize() { const d = devicePixelRatio || 1; WW = innerWidth; WH = innerHeight; wall.width = WW * d; wall.height = WH * d; wc.setTransform(d, 0, 0, d, 0, 0); }
+wsize(); addEventListener("resize", wsize);
+const PTS = Array.from({ length: 900 }, (_, i) => { const t = i / 900 * Math.PI * 2, p = 2, q = 3, r = Math.cos(q * t) + 2.2; return [r * Math.cos(p * t), r * Math.sin(p * t), -Math.sin(q * t)]; });
+let ang = 0;
+function paintWall() {
+  wc.clearRect(0, 0, WW, WH);
+  const cx = WW * (narrow() ? .5 : .72), cy = WH * .58, s = Math.min(WW, WH) * (narrow() ? .14 : .16);
+  const c1 = tok("--acc"), c2 = tok("--acc-2"); const ca = Math.cos(ang), sa = Math.sin(ang), cb = Math.cos(.6), sb = Math.sin(.6);
+  for (let i = 0; i < PTS.length; i++) {
+    const [x, y, z] = PTS[i]; const x1 = x * ca - z * sa, z1 = x * sa + z * ca; const y1 = y * cb - z1 * sb, z2 = y * sb + z1 * cb;
+    const k = 1 / (1 + z2 * .12); wc.globalAlpha = .18 + .35 * (1 - (z2 + 3.2) / 6.4);
+    wc.fillStyle = i % 3 ? c1 : c2; wc.fillRect(cx + x1 * s * k, cy + y1 * s * k, 1.6, 1.6);
+  }
+  wc.globalAlpha = 1;
+  if (!reduce) { ang += .0025; requestAnimationFrame(paintWall); }
+}
+paintWall();
+
+/* windows */
+const win = (id, cls, title, body, extra = "") => `<section class="win ${extra}" data-win="${id}" tabindex="-1"><header><b>${title}</b><span>${cls}</span></header><div class="body">${body}</div></section>`;
+const LOGO = "█▄█ ▄▀█ █▀▀ █▀█ █▀\n █  █▀█ █▄█ █▄█ ▄█";
+
+function homeWS() {
+  const fetch = `<div class="fetch"><pre class="logo" aria-hidden="true">${LOGO}</pre><div>
+    <p class="who">yago<span>@</span>tomaszewski</p>
+    <dl class="kv"><dt>role</dt><dd>${esc(S.role)}</dd><dt>loc</dt><dd><a href="${S.city.map}" target="_blank" rel="noopener">${esc(S.city.label)}</a></dd>
+    <dt>work</dt><dd>train inspection scheduling, workshop allocation</dd><dt>gpu</dt><dd>RTX 3090 24 GB (local LLMs)</dd>
+    <dt>wm</dt><dd>Hyprland on the laptops, Proxmox on the lab</dd><dt>mats</dt><dd>jiu jitsu, kali eskrima, bouldering</dd>
+    <dt>os</dt><dd>history and philosophy</dd></dl>
+    <div class="swatch">${["--acc", "--acc-2", "--ok", "--warn", "--bad", "--fg-hi"].map(c => `<i style="background:var(${c})"></i>`).join("")}</div></div></div>
+    <p class="thesis">${esc(S.thesis)}</p>`;
+  const recent = `<ul class="list">${S.posts.map(p => `<li><a href="#post-${p.slug}"><span class="c-dim">${p.date.slice(5)}</span><span class="t">${esc(p.title)}</span><span class="tag ${p.draft ? "draft" : "live"}">${p.draft ? "draft" : "live"}</span></a></li>`).join("")}</ul>`;
+  const now = `<div class="reader" style="font-size:15px">${S.about.map(p => `<p>${esc(p)}</p>`).join("")}<p class="c-dim" style="font-family:var(--f-term);font-size:12px">## now</p>${S.now.map(n => `<p style="margin:.2em 0">- [ ] ${esc(n)}</p>`).join("")}</div>`;
+  return { layout: `"fetch term" 1.15fr "recent now" 1fr / 1.25fr 1fr`, html:
+    win("fetch", "fastfetch", "~/whoami", fetch, "active") +
+    win("term", "kitty", "~ zsh", `<div class="term" id="term"></div>`, "tall") +
+    win("recent", "nvim", "~/posts/", recent) + win("now", "glow", "~/README.md", now), areas: ["fetch", "term", "recent", "now"] };
+}
+function writingWS(slug) {
+  const p = S.posts.find(x => x.slug === slug) || S.posts[0];
+  const tree = `<ul class="list">${S.posts.map(x => `<li><a href="#post-${x.slug}" class="${x.slug === p.slug ? "on" : ""}"><span class="c-dim">${x.draft ? "◌" : "●"}</span><span class="t">${x.slug}.md</span><span class="c-dim">${x.minutes}m</span></a></li>`).join("")}</ul>
+    <p class="draft-note" style="margin-top:14px">● published &nbsp; ◌ draft<br>rss: /index.xml</p>`;
+  const body = S.postBody[p.slug];
+  const fm = `---\ntitle: ${p.title}\ndate: ${p.date}\ntags: [${p.tags.join(", ")}]\nstatus: ${p.draft ? "draft" : "published"}\n---`;
+  const reader = `<article class="reader"><div class="fm">${esc(fm)}</div><h1>${esc(p.title)}</h1><p class="dek">${esc(p.dek)}</p>${body || `<p class="c-dim">This file is still being written. <span class="c-warn">E37: No write since last change</span></p>`}</article>`;
+  return { layout: `"tree read" 1fr / minmax(220px, .32fr) 1fr`, html: win("tree", "yazi", "~/posts", tree) + win("read", "glow", `~/posts/${p.slug}.md`, reader, "active"), areas: ["tree", "read"], title: p.title };
+}
+function projectsWS() {
+  const heat = { running: 72, building: 91, planning: 18, shipped: 6 };
+  const rows = S.projects.map((p, i) => `<tr data-p="${p.id}" class="${p.id === selProject ? "on" : ""}" tabindex="0"><td class="c-dim">${1024 + i * 137}</td><td class="c-hi">${esc(p.name)}</td><td><span class="st ${p.state}">${p.state}</span></td><td><span class="meter"><i style="width:${heat[p.state]}%"></i></span></td><td class="c-dim">${p.year}</td><td class="c-dim">${p.tags.join(",")}</td></tr>`).join("");
+  const sel = S.projects.find(p => p.id === selProject);
+  const detail = `<div class="detail"><h2>${esc(sel.name)}</h2><div class="chips" style="margin:0 0 10px">${sel.tags.map(t => `<span class="tag">${esc(t)}</span>`).join(" ")}<span class="tag st ${sel.state}">${sel.state}</span></div><p>${esc(sel.text)}</p><dl class="kv"><dt>${esc(sel.metric.k)}</dt><dd>${esc(sel.metric.v)}</dd></dl></div>`;
+  return { layout: `"procs detail" auto ". ." 1fr / 1.3fr 1fr`, html: win("procs", "btop", "projects: sorted by attention", `<div class="scroll-x"><table class="proc"><thead><tr><th>PID</th><th>NAME</th><th>STATE</th><th>ATTENTION</th><th>YEAR</th><th>TAGS</th></tr></thead><tbody>${rows}</tbody></table></div>`, "active") + win("detail", "less", `/proc/${sel.id}`, detail), areas: ["procs", "detail"] };
+}
+function labWS() {
+  const N = S.lab.nodes; const pos = [[80, 150], [250, 150], [420, 150], [590, 150]];
+  const svg = `<svg class="topo" viewBox="0 0 680 230" role="img" aria-label="Homelab topology">
+    <rect x="270" y="14" width="140" height="40" rx="8" fill="var(--sel)" stroke="var(--acc)"/><text x="340" y="39" text-anchor="middle" fill="var(--fg-hi)" font-size="13">router · LAN</text>
+    ${N.map((n, i) => { const [x, y] = pos[i], up = n.state === "up";
+      return `<path d="M340 54 C340 100 ${x} 90 ${x} ${y - 28}" fill="none" stroke="${up ? "var(--acc)" : "var(--warn)"}" stroke-width="1.5" ${up ? "" : 'stroke-dasharray="5 5"'}/>
+      <rect x="${x - 72}" y="${y - 28}" width="144" height="66" rx="8" fill="var(--win-solid)" stroke="${up ? "var(--line)" : "var(--warn)"}" ${up ? "" : 'stroke-dasharray="5 4"'}/>
+      <circle cx="${x - 58}" cy="${y - 12}" r="4" fill="${up ? "var(--ok)" : "var(--warn)"}"/>
+      <text x="${x - 48}" y="${y - 8}" fill="var(--fg-hi)" font-size="12.5" font-weight="700">${esc(n.id)}</text>
+      <text x="${x - 62}" y="${y + 12}" fill="var(--fg-dim)" font-size="10.5">${esc(n.name)}</text>
+      <text x="${x - 62}" y="${y + 28}" fill="var(--acc)" font-size="10.5">${esc(n.gpu.replace("NVIDIA ", "").replace("integrated", n.ram + " RAM"))}</text>`; }).join("")}
+    <text x="10" y="222" fill="var(--fg-dim)" font-size="10.5">solid: running · dashed: building</text></svg>`;
+  const models = [["Llama 3.1 8B", 8, 16, "FP16"], ["Qwen 2.5 14B", 14, 8.5, "Q8"], ["Qwen 2.5 32B", 32, 4.5, "Q4_K_M"], ["Llama 3.3 70B", 70, 4.5, "Q4_K_M"], ["Llama 3.3 70B", 70, 8.5, "Q8"]];
+  const vram = `<div class="vram"><p class="c-dim" style="margin:0">memory ≈ params × bits / 8 + ~1.5 GB cache and overhead. Dashed line: one 3090. Right edge: two.</p>
+    ${models.map(([n, p, b, q]) => { const gb = p * b / 8 + 1.5, pct = Math.min(100, gb / 48 * 100), fits = gb <= 24 ? "ok" : gb <= 48 ? "warn" : "bad";
+      return `<div class="r"><span class="c-hi">${n} <span class="c-dim">${q}</span></span><span class="track"><i style="width:${pct}%;background:var(--${fits})"></i></span><span class="c-${fits}">${gb.toFixed(1)} GB</span></div>`; }).join("")}
+    <div class="axis"><span></span><span><span>0</span><span>24 GB</span><span>48 GB</span></span><span></span></div></div>`;
+  const inv = `<table class="inv"><thead><tr><th>device</th><th>runs</th><th>note</th></tr></thead><tbody>
+    ${N.map(n => `<tr><td>${esc(n.id)}</td><td>${esc(n.os)}</td><td>${esc(n.cpu)} · ${esc(n.ram)} · ${esc(n.gpu)}. ${esc(n.note)}</td></tr>`).join("")}
+    ${S.lab.carry.map(c => `<tr><td>${esc(c.name)}</td><td>${esc(c.os)}</td><td>${esc(c.note)}</td></tr>`).join("")}</tbody></table>`;
+  return { layout: `"topo vram" auto "inv inv" auto ". ." 1fr / 1.15fr 1fr`, html: win("topo", "graph", "lab topology", svg, "active") + win("vram", "nvtop", "what fits in 24 GB", vram) + win("inv", "lsblk", "inventory", `<div class="scroll-x">${inv}</div>`), areas: ["topo", "vram", "inv"] };
+}
+function ideasWS() {
+  const notes = `<div class="notes">${S.ideas.map(i => `<div class="note"><div class="heat">${"▮".repeat(i.heat)}${"▯".repeat(5 - i.heat)}</div><h3>${esc(i.title)}</h3><p>${esc(i.why)}</p></div>`).join("")}</div>`;
+  const q = `<p class="quote">“${esc(S.quote.text)}”<cite>${esc(S.quote.src)}</cite></p>`;
+  const links = `<ul class="list">${S.links.map(l => `<li><a href="${l.href}" target="_blank" rel="noopener"><span class="c-dim">→</span><span class="t">${esc(l.label)}</span><span></span></a></li>`).join("")}</ul>`;
+  return { layout: `"notes q" auto "notes links" 1fr / 1.6fr 1fr`, html: win("notes", "notes", "~/ideas.md · sorted by heat", notes, "active") + win("q", "fortune", "fortune", q) + win("links", "contacts", "~/.contacts", links), areas: ["notes", "q", "links"] };
+}
+
+/* terminal */
+const FS = { posts: S.posts.map(p => p.slug + ".md"), projects: S.projects.map(p => p.id), lab: S.lab.nodes.map(n => n.id), ideas: ["ideas.md"], "README.md": null };
+function termPrint(html) { const t = $("#term"); if (!t) return; const d = document.createElement("div"); d.className = "out"; d.innerHTML = html; t.insertBefore(d, t.lastElementChild); t.parentElement.scrollTop = t.parentElement.scrollHeight; }
+const CMDS = {
+  help: () => `<span class="c-acc">commands</span>  ls [dir] · cat &lt;post&gt; · open &lt;section&gt; · whoami · fastfetch · nvidia-smi\n          uptime · fortune · theme · history · clear · sudo &lt;anything&gt;\n<span class="c-dim">keys: 1-5 switch workspace (outside the terminal)</span>`,
+  ls: a => { const d = (a[0] || "").replace(/\/$/, ""); if (!d) return Object.keys(FS).map(k => FS[k] ? `<span class="c-acc">${k}/</span>` : k).join("  "); if (!FS[d]) return `<span class="c-bad">ls: cannot access '${esc(d)}': No such file or directory</span>`; return FS[d].join("\n"); },
+  cat: a => { const n = (a[0] || "").replace(/^posts\//, "").replace(/\.md$/, ""); if (n === "README") return S.about.map(esc).join("\n\n"); const p = S.posts.find(x => x.slug === n); if (!p) return `<span class="c-bad">cat: ${esc(a[0] || "")}: No such file</span>  <span class="c-dim">try: ls posts</span>`; setTimeout(() => location.hash = "post-" + p.slug, 350); return `<span class="c-dim">opening ${esc(p.slug)}.md in glow…</span>`; },
+  open: a => { const w = (a[0] || "").replace(/\/$/, ""); if (!WS.find(x => x[0] === w)) return `<span class="c-bad">open: unknown section</span> <span class="c-dim">(home, writing, projects, lab, ideas)</span>`; setTimeout(() => location.hash = w, 250); return `<span class="c-dim">switching to ${esc(w)}…</span>`; },
+  cd: a => CMDS.open(a),
+  whoami: () => `${esc(S.name)}, ${esc(S.role)}. ${esc(S.city.label)}.`,
+  fastfetch: () => `<span class="c-acc">yago@tomaszewski</span>\nos       yagOS (static, no build step)\nkernel   math\nshell    zsh\nwm       hyprland\nuptime   since the first optimisation model\ngpu      RTX 3090 24 GB`,
+  "nvidia-smi": () => { const t = $("#gtemp").textContent; return `+-----------------------------------------------+\n| <span class="c-hi">NVIDIA GeForce RTX 3090</span>        ${t.padEnd(6)}  <span class="c-dim">simulated</span> |\n| Memory-Usage   <span class="c-ok">${(14 + Math.random() * 6).toFixed(1)}GiB</span> / 24.0GiB              |\n| Process        llama-server  (Qwen 32B Q4)    |\n+-----------------------------------------------+`; },
+  uptime: () => { const d = Math.floor((Date.now() - Date.UTC(2026, 0, 1)) / 864e5); return `up ${d} days, load average: ${(load[23] / 40).toFixed(2)}, ${(load[18] / 40).toFixed(2)}, ${(load[10] / 40).toFixed(2)}`; },
+  fortune: () => `“${esc(S.quote.text)}”\n<span class="c-dim">  ${esc(S.quote.src)}</span>`,
+  theme: () => { toggleTheme(); return `theme: ${isLight() ? "lunar (light)" : "netrunner (dark)"}`; },
+  history: () => termHistory.map((h, i) => `${String(i + 1).padStart(4)}  ${esc(h)}`).join("\n") || "(empty)",
+  clear: () => { const t = $("#term"); [...t.querySelectorAll(".out")].forEach(n => n.remove()); return null; },
+  sudo: a => a.join(" ").includes("rm") ? `<span class="c-bad">Nice try.</span> Amor fati, but not that much.` : `<span class="c-warn">yago is not in the sudoers file. This incident will be reported.</span>`,
+  exit: () => `<span class="c-dim">there is no exit. there is only the next workspace.</span>`,
+  nietzsche: () => CMDS.fortune()
+};
+function run(line) {
+  const raw = line.trim(); termPrint(`<span class="ps1">yago@lab <em>~</em> ❯</span> ${esc(raw)}`); if (!raw) return;
+  termHistory.push(raw); const [c, ...a] = raw.split(/\s+/);
+  const f = CMDS[c.toLowerCase()]; const out = f ? f(a) : `<span class="c-bad">zsh: command not found: ${esc(c)}</span>  <span class="c-dim">type help</span>`;
+  if (out) termPrint(out);
+}
+function mountTerm() {
+  const t = $("#term"); if (!t) return;
+  t.innerHTML = `<div class="ln"><span class="ps1">yago@lab <em>~</em> ❯</span><input id="tin" aria-label="Terminal input" autocomplete="off" autocapitalize="off" spellcheck="false"></div>`;
+  termPrint(`<span class="c-dim">Welcome to yagOS. Type</span> <span class="c-acc">help</span><span class="c-dim">, or tap a command:</span><div class="chips">${["help", "ls posts", "cat workshop-assignment", "nvidia-smi", "fortune", "sudo rm -rf /"].map(c => `<button type="button" data-c="${c}">${c}</button>`).join("")}</div>`);
+  const inp = $("#tin"); let hi = -1;
+  inp.addEventListener("keydown", e => {
+    if (e.key === "Enter") { run(inp.value); inp.value = ""; hi = -1; }
+    else if (e.key === "ArrowUp") { if (termHistory.length) { hi = hi < 0 ? termHistory.length - 1 : Math.max(0, hi - 1); inp.value = termHistory[hi]; e.preventDefault(); } }
+    else if (e.key === "Tab") { e.preventDefault(); const v = inp.value.split(" "); const last = v.pop(); const pool = v.length ? [...FS.posts.map(x => x.replace(".md", "")), ...WS.map(w => w[0]), ...Object.keys(FS)] : Object.keys(CMDS); const m = pool.filter(x => x.startsWith(last)); if (m.length === 1) inp.value = [...v, m[0]].join(" "); else if (m.length) termPrint(m.join("  ")); }
+  });
+  t.addEventListener("click", e => { const b = e.target.closest("button[data-c]"); if (b) { run(b.dataset.c); } else if (!narrow()) inp.focus(); });
+}
+
+/* routing */
+let lastIdx = 0;
+function render() {
+  const h = location.hash.slice(1) || "home";
+  const name = h.startsWith("post-") ? "writing" : (WS.find(w => w[0] === h) ? h : "home");
+  const idx = WS.findIndex(w => w[0] === name);
+  const L = name === "home" ? homeWS() : name === "writing" ? writingWS(h.startsWith("post-") ? h.slice(5) : null) : name === "projects" ? projectsWS() : name === "lab" ? labWS() : ideasWS();
+  const ws = $("#ws");
+  ws.style.gridTemplate = narrow() ? "" : L.layout;
+  ws.innerHTML = L.html;
+  ws.querySelectorAll(".win").forEach(w => { if (!narrow()) w.style.gridArea = w.dataset.win; });
+  if (!reduce && name !== current) { ws.classList.remove("enter", "enter-back"); void ws.offsetWidth; ws.classList.add(idx >= lastIdx ? "enter" : "enter-back"); }
+  current = name; lastIdx = idx;
+  $("#wsnav").innerHTML = WS.map(([w, l], i) => `<a href="#${w}" aria-current="${w === name ? "page" : "false"}"><b>${i + 1}</b><span>${w}</span></a>`).join("");
+  $("#wtitle").textContent = L.title ? "glow · " + L.title : `workspace ${idx + 1} · ${name}`;
+  mountTerm();
+  ws.querySelectorAll(".proc tr[data-p]").forEach(tr => { const go = () => { selProject = tr.dataset.p; render(); }; tr.onclick = go; tr.onkeydown = e => e.key === "Enter" && go(); });
+  if (narrow()) scrollTo(0, 0);
+  const rd = ws.querySelector('[data-win="read"] .body'); if (rd) rd.scrollTop = 0;
+}
+document.addEventListener("pointerdown", e => { const w = e.target.closest(".win"); if (!w) return; document.querySelectorAll(".win.active").forEach(x => x.classList.remove("active")); w.classList.add("active"); });
+document.addEventListener("keydown", e => { if (e.target.tagName === "INPUT" || e.metaKey || e.ctrlKey || e.altKey) return; const n = +e.key; if (n >= 1 && n <= 5) location.hash = WS[n - 1][0]; });
+addEventListener("hashchange", render);
+let rw = narrow(); addEventListener("resize", () => { if (narrow() !== rw) { rw = narrow(); render(); } });
+render();
+})();
+</script>
